@@ -1,0 +1,9 @@
+node_modules/
+*.tgz
+coverage/
+.pi/
+.env
+.env.*
+auth.json
+system-one.json
+Microsoft/

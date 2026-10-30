@@ -1,0 +1,29 @@
+{
+  "name": "pi-system-one-provider",
+  "version": "0.1.0-dev.0",
+  "description": "Configurable System One classifier providers for Pi",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19.0" },
+  "keywords": ["pi-package", "system-one", "classifier"],
+  "repository": { "type": "git", "url": "https://github.com/radioflyer28/pi-system-one-provider.git" },
+  "pi": { "extensions": ["./src/extension.ts"] },
+  "files": ["src", "examples", "docs", "README.md"],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./test/offline.mjs --test --test-concurrency=1 test/*.test.mjs",
+    "verify": "npm run typecheck && npm test",
+    "verify:package": "node scripts/verify-package.mjs",
+    "verify:decision-tools": "node --import ./test/offline.mjs scripts/verify-decision-tools.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.4.0",
+    "@earendil-works/pi-coding-agent": "1.4.0",
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "system-one-arc",
+      "name": "VT ARC System One",
+      "baseUrl": "https://llm-api.arc.vt.edu/api/v1",
+      "apiKeyEnv": "ARC_API_KEY",
+      "models": [
+        { "id": "decision.vllm-sr/d3-mini", "name": "D3-mini (ARC)", "contextWindow": 8192 }
+      ]
+    }
+  ]
+}

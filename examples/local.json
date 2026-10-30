@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "system-one-local",
+      "name": "Local System One",
+      "baseUrl": "http://127.0.0.1:8080/v1",
+      "apiKeyEnv": "LOCAL_SYSTEM_ONE_KEY",
+      "models": [
+        { "id": "your-served-model-id", "contextWindow": 8192 }
+      ]
+    }
+  ]
+}
