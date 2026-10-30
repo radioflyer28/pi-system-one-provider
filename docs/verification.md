@@ -26,7 +26,7 @@ A same-agent static security review examined `src/config.ts` (closed schema, bou
 
 This is trusted in-process extension code, not a sandbox or an authorization layer. The user chooses endpoints in their agent directory. A process able to modify that directory, Pi's other configuration, or extension code already has the ability to redirect model data. Protect those files and credentials using operating-system controls.
 
-- **Spoofing/tampering:** provider IDs are namespaced; duplicate configuration IDs fail. HTTPS is required for non-loopback URLs. Do not use an ID owned by another extension; Pi registration can replace it. Display names and model IDs are configuration, not remote attestation.
+- **Spoofing/tampering:** provider IDs are explicit; unique namespaced IDs are recommended and duplicate configuration IDs fail. Reusing a provider ID deliberately shares its saved credentials and retains models.json chat definitions; it replaces another extension's registration for that ID. Treat this as credential/endpoint authority, not automatic ownership detection. HTTPS is required for non-loopback URLs. Do not use an ID owned by another extension; Pi registration can replace it. Display names and model IDs are configuration, not remote attestation.
 - **Information disclosure:** no config values or keys are included in this package's validation errors; no request/response logging is added. Authentication and inference errors come from Pi's transport and may contain server error text. Treat sessions as potentially sensitive. This package does not sanitize server responses.
 - **Elevation of privilege:** config accepts a variable name, not a shell command or literal secret. No project-config discovery, subprocess execution, automatic credential acquisition, or inference on load.
 - **Denial of service:** config size and collection counts are bounded; model execution time and retry limits belong to Pi and callers. Context metadata is not a tokenizer or request-size enforcement mechanism.
@@ -34,7 +34,11 @@ This is trusted in-process extension code, not a sandbox or an authorization lay
 
 The endpoint validation is a configuration guardrail, not comprehensive SSRF protection. The existing host transport owns DNS, TLS and redirect behavior; this companion does not add redirect-origin pinning, payload redaction, or network sandboxing. Trust the configured server and apply external network controls where necessary. Local HTTP exposes payloads to local infrastructure and is appropriate only for trusted loopback deployments.
 
-The initial scope deliberately excludes image format variants and unverified vLLM-SR-specific fields. Additional protocols belong in Pi's registry/provider system, not a second registry here.
+Image input is explicit, text-only remains the default, and the closed configuration exposes only Pi's three native System One image formats and opt-in-header toggle. Pi's native image validation and four-image limit remain in force. No deployment-specific transport, unverified vLLM-SR fields, or arbitrary headers are added. Additional protocols belong in Pi's registry/provider system, not a second registry here.
+
+## Generic provider composition follow-up
+
+Native provider-object registration replaces the legacy chat-oriented configuration overload. Additional offline tests exercise a generic `Existing-Provider` with existing chat definitions, default/custom endpoints, preserved headers, saved-key precedence, environment-key fallback for both chat and classification, and refusal to dispatch with only an unrelated key. Explicit image-list serialization, absence of the TypeSafe opt-in header, and the native four-image limit are tested without live requests. The original verification record above remains historical; run the current suite for fresh counts. This is not live endpoint or model-quality certification.
 
 ## Live verification (not executed)
 

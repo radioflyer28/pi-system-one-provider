@@ -19,7 +19,7 @@ try {
   await credentials.modify('system-one-integration', async () => ({ type: 'api_key', key: 'synthetic-integration-key' }));
   const runtime = await ModelRuntime.create({ credentials, modelsPath: null, modelsStorePath: join(dir, 'models-store.json'), allowModelNetwork: false, refreshOnCreate: false });
   const registry = new ModelRegistry(runtime);
-  extension({ registerProvider: (id, config) => registry.registerProvider(id, config) });
+  extension({ registerProvider: provider => registry.registerProvider(provider) });
   let calls = 0;
   const adapter = new ClassifierAdapter({
     getAvailableOfType: (...args) => registry.getAvailableOfType(...args),

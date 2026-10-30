@@ -30,12 +30,12 @@ async function fixture(run, { stored = false } = {}) {
   try {
     writeFileSync(join(dir, 'system-one.json'), JSON.stringify(config));
     const registrations = [];
-    extension({ registerProvider: (id, value) => registrations.push([id, value]) });
+    extension({ registerProvider: provider => registrations.push(provider) });
     const credentials = new InMemoryCredentialStore();
     if (stored) await credentials.modify('system-one-test', async () => ({ type: 'api_key', key: 'stored-synthetic-key' }));
     const runtime = await ModelRuntime.create({ credentials, modelsPath: null, modelsStorePath: join(dir, 'models-store.json'), allowModelNetwork: false, refreshOnCreate: false });
     const registry = new ModelRegistry(runtime);
-    for (const [id, value] of registrations) registry.registerProvider(id, value);
+    for (const provider of registrations) registry.registerProvider(provider);
     const model = registry.findOfType('classifier', 'system-one-test', 'family/d3-mini');
     assert.ok(model);
     await run({ dir, registry, runtime, model, registrations });
@@ -47,9 +47,9 @@ async function fixture(run, { stored = false } = {}) {
 }
 
 test('real registry: classifier only, shared transport, discovery and unregister', async () => fixture(async ({ registry, model, registrations }) => {
-  assert.equal(typeof registrations[0][1].classifiers['typesafe-system-one'].classify, 'function');
-  assert.equal(registrations[0][1].apiKey, '$SYSTEM_ONE_TEST_KEY');
-  assert.equal(registrations[0][1].models.length, 1);
+  assert.equal(typeof registrations[0].classify, 'function');
+  assert.equal(registrations[0].id, 'system-one-test');
+  assert.equal(registrations[0].getAllModels().length, 1);
   assert.equal(registry.find('system-one-test', model.id), undefined);
   assert.equal((await registry.getAvailableOfType('classifier', 'system-one-test')).length, 1);
   registry.unregisterProvider('system-one-test');
@@ -145,8 +145,9 @@ test('real Pi loader and reload produce one classifier registration each time', 
   for (let i = 0; i < 2; i++) {
     const loaded = await discoverAndLoadExtensions([path], dir, dir);
     assert.deepEqual(loaded.errors, []);
-    assert.equal(loaded.runtime.pendingProviderRegistrations.length, 1);
-    assert.equal(loaded.runtime.pendingProviderRegistrations[0].name, 'system-one-test');
+    assert.equal(loaded.runtime.pendingProviderRegistrations.length, 0);
+    assert.equal(loaded.runtime.pendingNativeProviderRegistrations.length, 1);
+    assert.equal(loaded.runtime.pendingNativeProviderRegistrations[0].provider.id, 'system-one-test');
   }
 }));
 

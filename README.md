@@ -39,6 +39,8 @@ Example for [VT ARC's D3-mini service](https://docs.arc.vt.edu/ai/011_llm_api_ar
 
 Set `ARC_API_KEY` securely in the environment of the Pi process, or use Pi's `/login` to save an API key for `system-one-arc`. `apiKeyEnv` is optional when using stored credentials. Pi resolves credentials at request time; this package neither reads nor stores keys. Do not put a key, `$VARIABLE` expression, or shell command in `apiKeyEnv`: it takes only the variable **name**. Do not commit credentials.
 
+To share an existing provider's saved login, use its exact ID in `id` and the same credential's environment-variable name in `apiKeyEnv` if needed. For example, a deployment may use `id: "VT-ARC"` with `apiKeyEnv: "VT_ARC_API_KEY"`; that is configuration, not special handling. Keep unrelated services' keys separate. For a System One endpoint accepting an `images` list without an opt-in header, configure the model with `"input": ["text", "image"], "compat": {"imageInput": "images", "sendImageOptInHeader": false}`.
+
 Run `/reload` after changing the file. The provider and model ID together identify the classifier. It does **not** appear in the chat `/model` picker.
 
 For a local server, adapt [examples/local.json](examples/local.json). Match `id` to the model name served by your backend. For an unauthenticated loopback service that ignores bearer auth, set `LOCAL_SYSTEM_ONE_KEY` to a non-secret dummy value: Pi's System One transport requires a nonempty key. Do not use a real remote credential for that purpose.
@@ -47,13 +49,14 @@ For a local server, adapt [examples/local.json](examples/local.json). Match `id`
 
 - Root: `version: 1`, `providers` array (0–16 entries). Missing file or empty array means no providers.
 - Provider: `id`, `baseUrl`, `models`; optional `name`, `apiKeyEnv`.
-- IDs must match `system-one-[a-z][a-z0-9-]{0,47}`. Use a unique ID; do not reuse IDs owned by another extension. Namespacing avoids overriding standard built-in providers.
-- Model: `id`, positive integer `contextWindow`; optional `name`, `cost`. Up to 64 models per endpoint; duplicate IDs within a provider are rejected. Slashes in model IDs are preserved.
+- IDs must match `[A-Za-z][A-Za-z0-9._-]{0,63}`. Prefer a unique namespaced ID such as `system-one-local`. Deliberately using an existing provider ID shares that provider's saved Pi login with chat and classification; no key is copied. Native mixed-operation registration preserves `models.json` chat entries and its endpoint/header/key overrides. Do not collide with another extension owning the same provider: native registration replaces that extension's provider registration. There is no deployment-specific code path.
+- Model: `id`, positive integer `contextWindow`; optional `name`, `cost`, `input`, `compat`. Up to 64 models per endpoint; duplicate IDs within a provider are rejected. Slashes in model IDs are preserved.
+- `input` defaults to `["text"]`; opt into image interpretation with `["text", "image"]` only for a compatible endpoint. Optional `compat` accepts only Pi's native `imageInput` (`assets`, `images`, or `state-image-urls`) and boolean `sendImageOptInHeader`; image compatibility requires image input. Pi owns encoding, validation and its four-image PNG/JPEG/WebP limit. This does not enable image generation.
 - `cost`, if supplied, requires nonnegative finite `input`, `output`, `cacheRead`, `cacheWrite` prices in USD per million tokens. If omitted, Pi receives zero pricing metadata. **That means no configured price, not verified free service.** Missing upstream token usage remains missing.
 - `baseUrl` is the API **base**, not the full `/systemone` URL. Pi appends `/systemone`. HTTPS is required except HTTP on `localhost`, `127.0.0.1`, or `[::1]`. Embedded credentials, query strings and fragments are rejected.
 - Unknown fields, unsupported versions, invalid JSON, non-regular files and files over 64 KiB are rejected. The whole configuration is validated before any registration. Diagnostics do not echo configuration values.
-- Text/JSON state only. Pi exposes `bool`, `choice`, `score`; its transport maps `bool` to wire-level `noul`.
-- No arbitrary request options, headers, image support, discovery calls, custom retry loops or fallback models. Backend-specific options require a documented contract and tests before being added. Being hosted by vLLM-SR alone does not establish System One compatibility.
+- Text/JSON state and explicitly configured image input. Pi exposes `bool`, `choice`, `score`; its transport maps `bool` to wire-level `noul`.
+- No arbitrary request options, headers, discovery calls, custom retry loops or fallback models. Backend-specific options require a documented contract and tests before being added. Being hosted by vLLM-SR alone does not establish System One compatibility.
 
 ## Use
 

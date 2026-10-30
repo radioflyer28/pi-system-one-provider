@@ -27,7 +27,13 @@ const invalid = [
   ['literal credentials', c => c.providers[0].apiKey = 'DO_NOT_ECHO'],
   ['command execution', c => c.providers[0].apiKeyEnv = '!DO_NOT_ECHO'],
   ['interpolation instead of name', c => c.providers[0].apiKeyEnv = '$TEST_KEY'],
-  ['built-in provider collision', c => c.providers[0].id = 'typesafe'],
+  ['unsafe provider ID', c => c.providers[0].id = 'provider/ambiguous'],
+  ['invalid image input', c => c.providers[0].models[0].input = ['image']],
+  ['duplicate image input', c => c.providers[0].models[0].input = ['text', 'text']],
+  ['unknown image compatibility option', c => { c.providers[0].models[0].input = ['text', 'image']; c.providers[0].models[0].compat = { arbitraryHeader: 'DO_NOT_ECHO' }; }],
+  ['invalid image format', c => { c.providers[0].models[0].input = ['text', 'image']; c.providers[0].models[0].compat = { imageInput: 'unknown' }; }],
+  ['invalid opt-in header', c => { c.providers[0].models[0].input = ['text', 'image']; c.providers[0].models[0].compat = { sendImageOptInHeader: 'false' }; }],
+  ['image compatibility on text-only model', c => c.providers[0].models[0].compat = { imageInput: 'images' }],
   ['duplicate provider', c => c.providers.push(structuredClone(c.providers[0]))],
   ['duplicate model', c => c.providers[0].models.push(structuredClone(c.providers[0].models[0]))],
   ['empty models', c => c.providers[0].models = []],
@@ -71,4 +77,16 @@ test('bounded user file: missing, valid, malformed, oversized, invalid UTF-8, no
     rmSync(file); mkdirSync(file);
     assert.throws(() => readConfig(dir));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('generic provider identity and explicit native image formats', () => {
+  for (const imageInput of ['assets', 'images', 'state-image-urls']) {
+    const c = valid(); c.providers[0].id = 'Existing-Provider';
+    c.providers[0].models[0].input = ['text', 'image'];
+    c.providers[0].models[0].compat = { imageInput, sendImageOptInHeader: false };
+    const parsed = parseConfig(c);
+    assert.equal(parsed.providers[0].id, 'Existing-Provider');
+    assert.deepEqual(parsed.providers[0].models[0].input, ['text', 'image']);
+    assert.deepEqual(parsed.providers[0].models[0].compat, c.providers[0].models[0].compat);
+  }
 });

@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 export const MAX_CONFIG_BYTES = 65_536;
 export interface Cost { input: number; output: number; cacheRead: number; cacheWrite: number }
-export interface ModelConfig { id: string; name: string; contextWindow: number; cost: Cost }
+export interface ModelConfig {
+  id: string; name: string; contextWindow: number; cost: Cost;
+  input: ("text" | "image")[];
+  compat?: { imageInput?: "assets" | "images" | "state-image-urls"; sendImageOptInHeader?: boolean };
+}
 export interface EndpointConfig { id: string; name: string; baseUrl: string; apiKeyEnv?: string; models: ModelConfig[] }
 export interface Config { version: 1; providers: EndpointConfig[] }
 
@@ -35,7 +39,7 @@ function endpoint(value: unknown): string {
   return url.href.replace(/\/+$/u, "");
 }
 function model(value: unknown): ModelConfig {
-  const m = object(value, ["id", "name", "contextWindow", "cost"]);
+  const m = object(value, ["id", "name", "contextWindow", "cost", "input", "compat"]);
   const id = text(m.id);
   if (!Number.isSafeInteger(m.contextWindow) || (m.contextWindow as number) < 1 || (m.contextWindow as number) > 2_147_483_647) fail("invalid_context_window");
   const cost: Cost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
@@ -46,7 +50,17 @@ function model(value: unknown): ModelConfig {
       cost[key] = c[key] as number;
     }
   }
-  return { id, name: m.name === undefined ? id : text(m.name), contextWindow: m.contextWindow as number, cost };
+  const input = m.input === undefined ? ["text"] : list(m.input, 1, 2);
+  if (input[0] !== "text" || (input.length === 2 && input[1] !== "image")) fail("invalid_model_input");
+  let compat: ModelConfig["compat"];
+  if (m.compat !== undefined) {
+    const c = object(m.compat, ["imageInput", "sendImageOptInHeader"]);
+    if (!input.includes("image")) fail("image_compat_requires_image_input");
+    if (c.imageInput !== undefined && !["assets", "images", "state-image-urls"].includes(c.imageInput as string)) fail("invalid_image_input_format");
+    if (c.sendImageOptInHeader !== undefined && typeof c.sendImageOptInHeader !== "boolean") fail("invalid_image_opt_in_header");
+    compat = c as ModelConfig["compat"];
+  }
+  return { id, name: m.name === undefined ? id : text(m.name), contextWindow: m.contextWindow as number, cost, input: input as ModelConfig["input"], ...(compat ? { compat } : {}) };
 }
 /** Closed, versioned configuration. Validate the whole file before registering anything. */
 export function parseConfig(value: unknown): Config {
@@ -55,7 +69,7 @@ export function parseConfig(value: unknown): Config {
   const providers = list(root.providers, 0, 16).map(value => {
     const p = object(value, ["id", "name", "baseUrl", "apiKeyEnv", "models"]);
     const id = text(p.id);
-    if (!/^system-one-[a-z][a-z0-9-]{0,47}$/u.test(id)) fail("invalid_provider_id");
+    if (!/^[A-Za-z][A-Za-z0-9._-]{0,63}$/u.test(id)) fail("invalid_provider_id");
     const models = list(p.models, 1, 64).map(model);
     unique(models.map(m => m.id));
     const apiKeyEnv = p.apiKeyEnv === undefined ? undefined : text(p.apiKeyEnv, 128);
